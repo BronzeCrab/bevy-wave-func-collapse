@@ -76,7 +76,7 @@ fn setup(
             ..default()
         },
         // Set the justification of the Text
-        TextLayout::new_with_justify(JustifyText::Right),
+        TextLayout::new_with_justify(Justify::Right),
         // Set the style of the Node itself.
         Node {
             justify_self: JustifySelf::Center,
@@ -92,10 +92,10 @@ fn setup(
                 top: Val::Px(60.0),
                 border: UiRect::all(Val::Px(5.0)),
                 justify_self: JustifySelf::Center,
+                border_radius: BorderRadius::all(Val::Px(40.)),
                 ..default()
             },
-            BorderColor(Color::BLACK),
-            BorderRadius::MAX,
+            BorderColor::all(Color::BLACK),
         ))
         .with_children(|builder| {
             builder.spawn((
@@ -186,7 +186,7 @@ fn make_grid(
 }
 
 fn on_rect_click(
-    click: Trigger<Pointer<Click>>,
+    click: On<Pointer<Click>>,
     mut transforms: Query<&mut Transform>,
     mut rect_indexes_q: Query<&RectangleIndexes>,
     mut commands: Commands,
@@ -199,19 +199,19 @@ fn on_rect_click(
     mut materials: ResMut<Assets<ColorMaterial>>,
     mut text_query: Query<&mut Text, With<Label>>,
 ) {
-    let mut text: Mut<'_, Text> = text_query.get_single_mut().unwrap();
+    let mut text: Mut<'_, Text> = text_query.single_mut().unwrap();
 
     println!("click on rect happened");
 
-    let rect_indexes: &RectangleIndexes = rect_indexes_q.get_mut(click.target).unwrap();
-    let mut grid: &mut Vec<Tile> = &mut grid_q.single_mut().0;
+    let rect_indexes: &RectangleIndexes = rect_indexes_q.get_mut(click.entity).unwrap();
+    let mut grid: &mut Vec<Tile> = &mut grid_q.single_mut().unwrap().0;
 
     if grid[rect_indexes.grid_ind].can_be_collapsed {
-        if let Ok(transform) = transforms.get_mut(click.target) {
+        if let Ok(transform) = transforms.get_mut(click.entity) {
             shuffle_tile_options(&mut grid[rect_indexes.grid_ind]);
             let tile_opt: TileOption = find_proper_tile_option(grid, &grid[rect_indexes.grid_ind]);
 
-            commands.entity(click.target).remove::<Mesh2d>();
+            commands.entity(click.entity).remove::<Mesh2d>();
             let spr_struct = spites_q.single();
             let tile_option_index = match tile_opt {
                 TileOption::Blank => 0,
@@ -220,7 +220,7 @@ fn on_rect_click(
                 TileOption::Right => 3,
                 TileOption::Up => 4,
             };
-            let sprite: &Sprite = &spr_struct.0[tile_option_index];
+            let sprite: &Sprite = &spr_struct.unwrap().0[tile_option_index];
             commands.spawn((
                 sprite.clone(),
                 Transform::from_xyz(transform.translation.x, transform.translation.y, 0.),
@@ -283,9 +283,9 @@ fn button_system(
                     commands.entity(entity).remove::<Mesh2d>();
                 }
 
-                text_query.get_single_mut().unwrap().0 = String::from("Plz click on some rect");
+                text_query.single_mut().unwrap().0 = String::from("Plz click on some rect");
 
-                match grid_query.get_single_mut() {
+                match grid_query.single_mut() {
                     Ok(grid_entity) => {
                         commands.entity(grid_entity).remove::<Grid>();
                     }
